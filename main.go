@@ -6,31 +6,25 @@ import (
 
 	"github.com/joho/godotenv"
 
-	"kumparan-technical-test/config"
-	"kumparan-technical-test/routes"
-)
-
-const (
-	maxTitleRunes = 300
-	maxBodyBytes  = 1 << 20 // 1 MB
-	defaultLimit  = 20
-	maxLimit      = 100
+	"kumparan-technical-test/app"
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
 	_ = godotenv.Load()
 
-	pool, err := config.ConnectDB()
+	application, err := app.New()
 	if err != nil {
-		log.Fatalf("database connection failed: %v", err)
+		return err
 	}
-	defer pool.Close()
+	defer application.Close()
 
-	articlesRouter := routes.RegisterArticlesRoutes()
+	log.Println("Server listening on :3000")
 
-	mux := http.NewServeMux()
-	mux.Handle("/articles/", http.StripPrefix("/articles", articlesRouter))
-
-	log.Println("listening on :3000")
-	log.Fatal(http.ListenAndServe(":3000", mux))
+	return http.ListenAndServe(":3000", application.Handler)
 }

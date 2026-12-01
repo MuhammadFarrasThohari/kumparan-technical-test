@@ -14,9 +14,11 @@ type ArticlesController struct {
 	articleRepo *repository.ArticleRepository
 }
 
-func NewArticlesController() *ArticlesController {
+func NewArticlesController(
+	articleRepo *repository.ArticleRepository,
+) *ArticlesController {
 	return &ArticlesController{
-		articleRepo: &repository.ArticleRepository{},
+		articleRepo: articleRepo,
 	}
 }
 
@@ -30,7 +32,7 @@ func (c *ArticlesController) GetArticles(w http.ResponseWriter, r *http.Request)
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
 
-	articles := c.articleRepo.SelectArticlesPaginated(limit, "", ctx)
+	articles := c.articleRepo.SelectArticlesPaginated(ctx, limit, "",)
 
 	utils.WriteJSON(w, http.StatusOK, map[string]any{"data": articles})
 }

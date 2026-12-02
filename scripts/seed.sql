@@ -2,13 +2,12 @@
 \timing on
 
 -- ============================================================
--- SAFETY: script ini TRUNCATE tabel, jadi cuma boleh jalan di DB bench
--- (ganti nama di bawah kalau database bench lu namanya lain)
+-- SAFETY: script ini TRUNCATE tabel, jadi hanya boleh jalan di database article.
 -- ============================================================
-SELECT current_database() = 'article_bench' AS is_bench \gset
-\if :is_bench
+SELECT current_database() = 'article' AS is_article \gset
+\if :is_article
 \else
-    \echo 'Seed hanya boleh dijalankan di database article_bench. Dibatalkan.'
+    \echo 'Seed hanya boleh dijalankan di database article. Dibatalkan.'
     \quit
 \endif
 

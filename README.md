@@ -83,6 +83,7 @@ I do not think I encountered any AI failures while working on this assessment.
 ### Git History
 
 ```text
+da47283 | 2026-12-02 | Ayas | feat: Update database name in Docker Compose and seed script for consistency
 ff60017 | 2026-12-02 | Ayas | feat: Add query count functionality with detailed EXPLAIN plans for various scenarios
 f54c0c6 | 2026-12-02 | Ayas | feat: Implement pagination for articles retrieval and add count functionality
 fa80f52 | 2026-12-02 | Ayas | feat: Add Docker support with Dockerfile and docker-compose, and implement database seeding

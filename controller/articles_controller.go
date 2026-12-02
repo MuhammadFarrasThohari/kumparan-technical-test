@@ -30,12 +30,17 @@ type createArticleRequest struct {
 	Body     string `json:"body"`
 }
 
+type articleRepository interface {
+	SelectArticlesPaginated(context.Context, repository.ArticleFilter) ([]model.Article, error)
+	InsertArticle(context.Context, model.Article) (model.Article, error)
+}
+
 type ArticlesController struct {
-	articleRepo *repository.ArticleRepository
+	articleRepo articleRepository
 }
 
 func NewArticlesController(
-	articleRepo *repository.ArticleRepository,
+	articleRepo articleRepository,
 ) *ArticlesController {
 	return &ArticlesController{
 		articleRepo: articleRepo,

@@ -18,12 +18,21 @@ import (
 type stubArticleRepository struct {
 	articles    []model.Article
 	created     model.Article
+	total       int
 	selectErr   error
+	countErr    error
 	insertErr   error
 	gotFilter   repository.ArticleFilter
 	gotInsert   model.Article
 	selectCalls int
+	countCalls  int
 	insertCalls int
+}
+
+func (s *stubArticleRepository) CountArticles(_ context.Context, filter repository.ArticleFilter) (int, error) {
+	s.countCalls++
+	s.gotFilter = filter
+	return s.total, s.countErr
 }
 
 func (s *stubArticleRepository) SelectArticlesPaginated(_ context.Context, filter repository.ArticleFilter) ([]model.Article, error) {
@@ -46,7 +55,7 @@ func (s *stubArticleRepository) InsertArticle(_ context.Context, article model.A
 func TestGetArticles(t *testing.T) {
 	createdAt := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC)
 	want := model.Article{ID: "article-1", AuthorID: "author-1", Title: "Title", Body: "Body", CreatedAt: createdAt, UpdatedAt: createdAt}
-	repo := &stubArticleRepository{articles: []model.Article{want}}
+	repo := &stubArticleRepository{articles: []model.Article{want}, total: 11}
 	handler := NewArticlesController(repo)
 	request := httptest.NewRequest(http.MethodGet, "/?query=golang&author=Ayas&limit=5&page=3", nil)
 	response := httptest.NewRecorder()
@@ -63,7 +72,8 @@ func TestGetArticles(t *testing.T) {
 		t.Fatalf("filter = %+v, want query/author/limit/offset as requested", repo.gotFilter)
 	}
 	var body struct {
-		Data []model.Article `json:"data"`
+		Data       []model.Article `json:"data"`
+		Pagination paginationMeta  `json:"pagination"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decode response: %v", err)
@@ -71,28 +81,36 @@ func TestGetArticles(t *testing.T) {
 	if len(body.Data) != 1 || body.Data[0].ID != want.ID {
 		t.Fatalf("data = %+v, want article %q", body.Data, want.ID)
 	}
+	if body.Pagination != (paginationMeta{Page: 3, Limit: 5, TotalItems: 11, TotalPages: 3}) {
+		t.Fatalf("pagination = %+v, want page 3, limit 5, 11 items, 3 pages", body.Pagination)
+	}
+	if repo.countCalls != 1 {
+		t.Fatalf("CountArticles called %d times, want 1", repo.countCalls)
+	}
 }
 
 func TestGetArticlesValidationAndRepositoryError(t *testing.T) {
 	tests := []struct {
-		name string
-		path string
-		err  error
-		want int
+		name     string
+		path     string
+		err      error
+		countErr error
+		want     int
 	}{
 		{name: "invalid limit", path: "/?limit=0", want: http.StatusBadRequest},
 		{name: "invalid page", path: "/?page=0", want: http.StatusBadRequest},
-		{name: "repository error", path: "/", err: errors.New("database unavailable"), want: http.StatusInternalServerError},
+		{name: "article query error", path: "/", err: errors.New("database unavailable"), want: http.StatusInternalServerError},
+		{name: "count query error", path: "/", countErr: errors.New("count unavailable"), want: http.StatusInternalServerError},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			repo := &stubArticleRepository{selectErr: tt.err}
+			repo := &stubArticleRepository{selectErr: tt.err, countErr: tt.countErr}
 			response := httptest.NewRecorder()
 			NewArticlesController(repo).GetArticles(response, httptest.NewRequest(http.MethodGet, tt.path, nil))
 			if response.Code != tt.want {
 				t.Fatalf("status = %d, want %d; body: %s", response.Code, tt.want, response.Body)
 			}
-			if tt.want == http.StatusBadRequest && repo.selectCalls != 0 {
+			if tt.want == http.StatusBadRequest && (repo.selectCalls != 0 || repo.countCalls != 0) {
 				t.Fatal("repository called for invalid query parameters")
 			}
 		})

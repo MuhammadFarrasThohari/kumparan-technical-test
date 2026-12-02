@@ -29,8 +29,21 @@ type createArticleRequest struct {
 	Body     string `json:"body"`
 }
 
+type paginationMeta struct {
+	Page       int `json:"page"`
+	Limit      int `json:"limit"`
+	TotalItems int `json:"total_items"`
+	TotalPages int `json:"total_pages"`
+}
+
+type getArticlesResponse struct {
+	Data       []model.Article `json:"data"`
+	Pagination paginationMeta  `json:"pagination"`
+}
+
 type articleRepository interface {
 	SelectArticlesPaginated(context.Context, repository.ArticleFilter) ([]model.Article, error)
+	CountArticles(context.Context, repository.ArticleFilter) (int, error)
 	InsertArticle(context.Context, model.Article) (model.Article, error)
 }
 
@@ -68,13 +81,23 @@ func (c *ArticlesController) GetArticles(w http.ResponseWriter, r *http.Request)
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
 
-	articles, err := c.articleRepo.SelectArticlesPaginated(ctx, repository.ArticleFilter{
+	filter := repository.ArticleFilter{
 		Query:  q.Get("query"),
 		Author: q.Get("author"),
 		Limit:  limit,
 		Offset: (page - 1) * limit,
-	})
+	}
+
+	articles, err := c.articleRepo.SelectArticlesPaginated(ctx, filter)
 	if err != nil {
+		log.Printf("get articles: %v", err)
+		utils.WriteError(w, http.StatusInternalServerError, "failed to get articles")
+		return
+	}
+
+	total, err := c.articleRepo.CountArticles(ctx, filter)
+	if err != nil {
+		log.Printf("count articles: %v", err)
 		utils.WriteError(w, http.StatusInternalServerError, "failed to get articles")
 		return
 	}
@@ -84,7 +107,15 @@ func (c *ArticlesController) GetArticles(w http.ResponseWriter, r *http.Request)
 		articles = []model.Article{}
 	}
 
-	utils.WriteJSON(w, http.StatusOK, map[string]any{"data": articles})
+	utils.WriteJSON(w, http.StatusOK, getArticlesResponse{
+		Data: articles,
+		Pagination: paginationMeta{
+			Page:       page,
+			Limit:      limit,
+			TotalItems: total,
+			TotalPages: (total + limit - 1) / limit,
+		},
+	})
 }
 
 func (c *ArticlesController) CreateArticle(w http.ResponseWriter, r *http.Request) {

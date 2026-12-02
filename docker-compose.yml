@@ -21,7 +21,7 @@ services:
   api:
     build: .
     environment:
-      DATABASE_URL: postgres://article_user:article_password@db:5432/article_bench?sslmode=disable
+      DATABASE_URL: postgres://article_user:article_password@db:5432/article?sslmode=disable
     ports:
       - "3000:3000"
     depends_on:

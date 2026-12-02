@@ -1,0 +1,92 @@
+== versi dan setting
+                                 version                                 
+-------------------------------------------------------------------------
+ PostgreSQL 18.3 on x86_64-windows, compiled by msvc-19.44.35225, 64-bit
+(1 row)
+
+ shared_buffers 
+----------------
+ 128MB
+(1 row)
+
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ effective_cache_size 
+----------------------
+ 4GB
+(1 row)
+
+ random_page_cost 
+------------------
+ 4
+(1 row)
+
+ max_parallel_workers_per_gather 
+---------------------------------
+ 2
+(1 row)
+
+== jumlah row
+ authors | articles 
+---------+----------
+   20001 |  1000000
+(1 row)
+
+== 3 author teratas
+     author_id      |   n    | pct  
+--------------------+--------+------
+ author-syndication | 300000 | 30.0
+ author-06387       |     60 |  0.0
+ author-06737       |     60 |  0.0
+(3 rows)
+
+== long tail (tanpa syndication)
+ tail_authors | avg_articles | max_articles | authors_under_100 
+--------------+--------------+--------------+-------------------
+        20000 |         35.0 |           60 |             20000
+(1 row)
+
+== nama yang dipakai lebih dari satu author id
+     name     | author_ids 
+--------------+------------
+ Budi Santoso |          5
+ John Smith   |          2
+ Sari Dewi    |          3
+(3 rows)
+
+== sampel judul (campuran Indonesia/Inggris)
+                    title                    
+---------------------------------------------
+ new health fall startup environment
+ pemerintah kota pasar harga harga
+ report application startup fall application
+ harga price layanan year year
+ masyarakat minggu menteri pasar investasi
+ data baru indonesia minggu pendidikan
+(6 rows)
+
+== jumlah baris yang cocok per keyword
+ kuantum_rows | indonesia_rows 
+--------------+----------------
+          200 |         413876
+(1 row)
+
+== ukuran tabel dan index
+  heap   | total_with_indexes 
+---------+--------------------
+ 1101 MB | 1310 MB
+(1 row)
+
+            index            |  size  
+-----------------------------+--------
+ authors_pkey                | 632 kB
+ idx_authors_name_norm       | 632 kB
+ articles_pkey               | 30 MB
+ idx_articles_created        | 39 MB
+ idx_articles_author_created | 59 MB
+ idx_articles_search         | 82 MB
+(6 rows)
+

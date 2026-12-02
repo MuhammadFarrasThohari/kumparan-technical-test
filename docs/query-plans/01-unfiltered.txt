@@ -1,0 +1,13 @@
+                                                                      QUERY PLAN                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..12.39 rows=20 width=444) (actual time=0.234..0.607 rows=20.00 loops=1)
+   Buffers: shared read=23
+   ->  Index Scan using idx_articles_created on articles a  (cost=0.42..598250.13 rows=999677 width=444) (actual time=0.233..0.603 rows=20.00 loops=1)
+         Index Searches: 1
+         Buffers: shared read=23
+ Planning:
+   Buffers: shared hit=16 read=3
+ Planning Time: 0.285 ms
+ Execution Time: 0.627 ms
+(9 rows)
+

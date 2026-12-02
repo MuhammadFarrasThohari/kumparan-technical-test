@@ -1,0 +1,28 @@
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1208.00..1208.05 rows=20 width=444) (actual time=3.122..3.127 rows=20.00 loops=1)
+   Buffers: shared hit=22 read=165
+   ->  Sort  (cost=1208.00..1208.63 rows=250 width=444) (actual time=3.120..3.123 rows=20.00 loops=1)
+         Sort Key: a.created_at DESC, a.id DESC
+         Sort Method: top-N heapsort  Memory: 42kB
+         Buffers: shared hit=22 read=165
+         ->  Nested Loop  (cost=5.17..1201.35 rows=250 width=444) (actual time=0.158..2.975 rows=168.00 loops=1)
+               Buffers: shared hit=22 read=165
+               ->  Index Scan using idx_authors_name_norm on authors  (cost=0.29..8.41 rows=5 width=13) (actual time=0.015..0.023 rows=5.00 loops=1)
+                     Index Cond: (name_norm = 'budi santoso'::text)
+                     Index Searches: 1
+                     Buffers: shared hit=3
+               ->  Bitmap Heap Scan on articles a  (cost=4.88..238.00 rows=59 width=444) (actual time=0.126..0.560 rows=33.60 loops=5)
+                     Recheck Cond: (author_id = authors.id)
+                     Heap Blocks: exact=168
+                     Buffers: shared hit=19 read=165
+                     ->  Bitmap Index Scan on idx_articles_author_created  (cost=0.00..4.87 rows=59 width=0) (actual time=0.021..0.021 rows=33.60 loops=5)
+                           Index Cond: (author_id = authors.id)
+                           Index Searches: 5
+                           Buffers: shared hit=16
+ Planning:
+   Buffers: shared hit=14
+ Planning Time: 0.400 ms
+ Execution Time: 3.162 ms
+(24 rows)
+

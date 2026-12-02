@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"kumparan-technical-test/model" // sesuaikan dengan module path lu
+	"kumparan-technical-test/model"
 )
 
 type ArticleRepository struct {
@@ -32,6 +32,7 @@ type ArticleFilter struct {
 }
 
 var ErrAuthorNotFound = errors.New("author not found")
+
 func (r *ArticleRepository) SelectArticlesPaginated(
 	ctx context.Context,
 	f ArticleFilter,

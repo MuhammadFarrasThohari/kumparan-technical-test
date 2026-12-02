@@ -121,4 +121,46 @@ FROM articles a
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT 20 OFFSET 500000;
 
+-- 07. Query COUNT untuk total_items pagination --------------------------------
+-- Sama persis dengan ArticleRepository.CountArticles: WHERE-nya identik dengan
+-- query list di atas, tapi tanpa ORDER BY / LIMIT / OFFSET. COUNT harus
+-- menghitung SEMUA baris yang cocok, jadi tidak bisa berhenti lebih awal seperti
+-- LIMIT 20. Perhatikan terutama 07a (full table), 07e (keyword umum), dan 07f.
+\o docs/query-plans/07-count.txt
+
+\qecho == 07a. count tanpa filter
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT COUNT(*) FROM articles a;
+
+\qecho == 07b. count author besar (Syndication Wire, 30%)
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT COUNT(*) FROM articles a
+WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Syndication Wire'));
+
+\qecho == 07c. count author long-tail (nama unik)
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT COUNT(*) FROM articles a
+WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Penulis 00100'));
+
+\qecho == 07d. count author nama kembar (5 author id)
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT COUNT(*) FROM articles a
+WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Budi Santoso'));
+
+\qecho == 07e. count keyword langka (kuantum)
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT COUNT(*) FROM articles a
+WHERE a.search_tsv @@ plainto_tsquery('simple', immutable_unaccent('kuantum'));
+
+\qecho == 07f. count keyword umum (indonesia), kasus terberat
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT COUNT(*) FROM articles a
+WHERE a.search_tsv @@ plainto_tsquery('simple', immutable_unaccent('indonesia'));
+
+\qecho == 07g. count keyword umum + author besar
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT COUNT(*) FROM articles a
+WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Syndication Wire'))
+  AND a.search_tsv @@ plainto_tsquery('simple', immutable_unaccent('indonesia'));
+
 \o

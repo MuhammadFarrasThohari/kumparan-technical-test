@@ -1,22 +1,22 @@
                                                                    QUERY PLAN                                                                    
 -------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=4035.73..4035.78 rows=20 width=444) (actual time=2.657..2.662 rows=20.00 loops=1)
-   Buffers: shared hit=8 read=196
-   ->  Sort  (cost=4035.73..4038.40 rows=1066 width=444) (actual time=2.656..2.658 rows=20.00 loops=1)
+ Limit  (cost=4035.73..4035.78 rows=20 width=444) (actual time=3.806..3.811 rows=20.00 loops=1)
+   Buffers: shared hit=11 read=193
+   ->  Sort  (cost=4035.73..4038.40 rows=1066 width=444) (actual time=3.805..3.808 rows=20.00 loops=1)
          Sort Key: created_at DESC, id DESC
          Sort Method: top-N heapsort  Memory: 42kB
-         Buffers: shared hit=8 read=196
-         ->  Bitmap Heap Scan on articles a  (cost=22.67..4007.37 rows=1066 width=444) (actual time=0.361..2.504 rows=200.00 loops=1)
+         Buffers: shared hit=11 read=193
+         ->  Bitmap Heap Scan on articles a  (cost=22.67..4007.37 rows=1066 width=444) (actual time=1.114..3.590 rows=200.00 loops=1)
                Recheck Cond: (search_tsv @@ '''kuantum'''::tsquery)
                Heap Blocks: exact=200
-               Buffers: shared hit=8 read=196
-               ->  Bitmap Index Scan on idx_articles_search  (cost=0.00..22.40 rows=1066 width=0) (actual time=0.189..0.189 rows=200.00 loops=1)
+               Buffers: shared hit=11 read=193
+               ->  Bitmap Index Scan on idx_articles_search  (cost=0.00..22.40 rows=1066 width=0) (actual time=0.946..0.947 rows=200.00 loops=1)
                      Index Cond: (search_tsv @@ '''kuantum'''::tsquery)
                      Index Searches: 1
                      Buffers: shared hit=1 read=3
  Planning:
-   Buffers: shared hit=23 read=6
- Planning Time: 4.596 ms
- Execution Time: 2.713 ms
+   Buffers: shared hit=26 read=3
+ Planning Time: 51.861 ms
+ Execution Time: 3.869 ms
 (18 rows)
 

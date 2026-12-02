@@ -1,0 +1,155 @@
+== 07a. count tanpa filter
+                                                                                 QUERY PLAN                                                                                  
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=26617.68..26617.69 rows=1 width=8) (actual time=211.056..220.179 rows=1.00 loops=1)
+   Buffers: shared hit=92 read=3839
+   ->  Gather  (cost=26617.46..26617.67 rows=2 width=8) (actual time=210.861..220.171 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=92 read=3839
+         ->  Partial Aggregate  (cost=25617.46..25617.47 rows=1 width=8) (actual time=133.549..133.550 rows=1.00 loops=3)
+               Buffers: shared hit=92 read=3839
+               ->  Parallel Index Only Scan using articles_pkey on articles a  (cost=0.42..24576.13 rows=416532 width=0) (actual time=1.040..107.071 rows=333333.33 loops=3)
+                     Heap Fetches: 0
+                     Index Searches: 1
+                     Buffers: shared hit=92 read=3839
+ Planning:
+   Buffers: shared read=1
+ Planning Time: 0.262 ms
+ Execution Time: 220.239 ms
+(16 rows)
+
+== 07b. count author besar (Syndication Wire, 30%)
+                                                                             QUERY PLAN                                                                              
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=14.48..14.49 rows=1 width=8) (actual time=187.594..187.595 rows=1.00 loops=1)
+   Buffers: shared hit=234074 read=2463
+   ->  Nested Loop  (cost=0.71..14.35 rows=50 width=0) (actual time=0.180..165.521 rows=300000.00 loops=1)
+         Buffers: shared hit=234074 read=2463
+         ->  Index Scan using idx_authors_name_norm on authors  (cost=0.29..8.30 rows=1 width=13) (actual time=0.083..0.086 rows=1.00 loops=1)
+               Index Cond: (name_norm = 'syndication wire'::text)
+               Index Searches: 1
+               Buffers: shared read=3
+         ->  Index Only Scan using idx_articles_author_created on articles a  (cost=0.42..5.46 rows=59 width=14) (actual time=0.094..129.182 rows=300000.00 loops=1)
+               Index Cond: (author_id = authors.id)
+               Heap Fetches: 0
+               Index Searches: 1
+               Buffers: shared hit=234074 read=2460
+ Planning:
+   Buffers: shared hit=5 read=9
+ Planning Time: 0.595 ms
+ Execution Time: 187.636 ms
+(17 rows)
+
+== 07c. count author long-tail (nama unik)
+                                                                          QUERY PLAN                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=14.48..14.49 rows=1 width=8) (actual time=0.128..0.128 rows=1.00 loops=1)
+   Buffers: shared hit=29 read=3
+   ->  Nested Loop  (cost=0.71..14.35 rows=50 width=0) (actual time=0.106..0.122 rows=34.00 loops=1)
+         Buffers: shared hit=29 read=3
+         ->  Index Scan using idx_authors_name_norm on authors  (cost=0.29..8.30 rows=1 width=13) (actual time=0.065..0.066 rows=1.00 loops=1)
+               Index Cond: (name_norm = 'penulis 00100'::text)
+               Index Searches: 1
+               Buffers: shared hit=1 read=2
+         ->  Index Only Scan using idx_articles_author_created on articles a  (cost=0.42..5.46 rows=59 width=14) (actual time=0.038..0.048 rows=34.00 loops=1)
+               Index Cond: (author_id = authors.id)
+               Heap Fetches: 0
+               Index Searches: 1
+               Buffers: shared hit=28 read=1
+ Planning:
+   Buffers: shared hit=14
+ Planning Time: 0.383 ms
+ Execution Time: 0.157 ms
+(17 rows)
+
+== 07d. count author nama kembar (5 author id)
+                                                                          QUERY PLAN                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=39.28..39.29 rows=1 width=8) (actual time=0.222..0.223 rows=1.00 loops=1)
+   Buffers: shared hit=147 read=1
+   ->  Nested Loop  (cost=0.71..38.65 rows=250 width=0) (actual time=0.032..0.205 rows=168.00 loops=1)
+         Buffers: shared hit=147 read=1
+         ->  Index Scan using idx_authors_name_norm on authors  (cost=0.29..8.41 rows=5 width=13) (actual time=0.015..0.018 rows=5.00 loops=1)
+               Index Cond: (name_norm = 'budi santoso'::text)
+               Index Searches: 1
+               Buffers: shared hit=3
+         ->  Index Only Scan using idx_articles_author_created on articles a  (cost=0.42..5.46 rows=59 width=14) (actual time=0.012..0.032 rows=33.60 loops=5)
+               Index Cond: (author_id = authors.id)
+               Heap Fetches: 0
+               Index Searches: 5
+               Buffers: shared hit=144 read=1
+ Planning:
+   Buffers: shared hit=14
+ Planning Time: 0.362 ms
+ Execution Time: 0.254 ms
+(17 rows)
+
+== 07e. count keyword langka (kuantum)
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=4010.03..4010.04 rows=1 width=8) (actual time=3.903..3.904 rows=1.00 loops=1)
+   Buffers: shared hit=18 read=186
+   ->  Bitmap Heap Scan on articles a  (cost=22.67..4007.37 rows=1066 width=0) (actual time=0.269..3.844 rows=200.00 loops=1)
+         Recheck Cond: (search_tsv @@ '''kuantum'''::tsquery)
+         Heap Blocks: exact=200
+         Buffers: shared hit=18 read=186
+         ->  Bitmap Index Scan on idx_articles_search  (cost=0.00..22.40 rows=1066 width=0) (actual time=0.120..0.120 rows=200.00 loops=1)
+               Index Cond: (search_tsv @@ '''kuantum'''::tsquery)
+               Index Searches: 1
+               Buffers: shared hit=1 read=3
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.155 ms
+ Execution Time: 3.940 ms
+(14 rows)
+
+== 07f. count keyword umum (indonesia), kasus terberat
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=147507.31..147507.32 rows=1 width=8) (actual time=812.821..823.284 rows=1.00 loops=1)
+   Buffers: shared hit=9645 read=131226
+   ->  Gather  (cost=147507.10..147507.31 rows=2 width=8) (actual time=812.450..823.274 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=9645 read=131226
+         ->  Partial Aggregate  (cost=146507.10..146507.11 rows=1 width=8) (actual time=760.774..760.775 rows=1.00 loops=3)
+               Buffers: shared hit=9645 read=131226
+               ->  Parallel Seq Scan on articles a  (cost=0.00..146077.65 rows=171778 width=0) (actual time=0.897..746.073 rows=137958.67 loops=3)
+                     Filter: (search_tsv @@ '''indonesia'''::tsquery)
+                     Rows Removed by Filter: 195375
+                     Buffers: shared hit=9645 read=131226
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.188 ms
+ Execution Time: 823.328 ms
+(16 rows)
+
+== 07g. count keyword umum + author besar
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=246.73..246.74 rows=1 width=8) (actual time=738.921..738.923 rows=1.00 loops=1)
+   Buffers: shared hit=3031 read=127115
+   ->  Nested Loop  (cost=5.16..246.68 rows=21 width=0) (actual time=95.204..721.699 rows=124123.00 loops=1)
+         Buffers: shared hit=3031 read=127115
+         ->  Index Scan using idx_authors_name_norm on authors  (cost=0.29..8.30 rows=1 width=13) (actual time=0.017..0.022 rows=1.00 loops=1)
+               Index Cond: (name_norm = 'syndication wire'::text)
+               Index Searches: 1
+               Buffers: shared hit=3
+         ->  Bitmap Heap Scan on articles a  (cost=4.87..238.14 rows=24 width=14) (actual time=95.184..698.270 rows=124123.00 loops=1)
+               Recheck Cond: (author_id = authors.id)
+               Rows Removed by Index Recheck: 302456
+               Filter: (search_tsv @@ '''indonesia'''::tsquery)
+               Rows Removed by Filter: 175877
+               Heap Blocks: exact=61337 lossy=66344
+               Buffers: shared hit=3028 read=127115
+               ->  Bitmap Index Scan on idx_articles_author_created  (cost=0.00..4.87 rows=59 width=0) (actual time=71.906..71.906 rows=300000.00 loops=1)
+                     Index Cond: (author_id = authors.id)
+                     Index Searches: 1
+                     Buffers: shared hit=2462
+ Planning:
+   Buffers: shared hit=15
+ Planning Time: 0.490 ms
+ Execution Time: 740.456 ms
+(23 rows)
+

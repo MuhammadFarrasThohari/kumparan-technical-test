@@ -1,28 +1,28 @@
                                                                         QUERY PLAN                                                                         
 -----------------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=248.22..248.27 rows=20 width=444) (actual time=0.684..0.689 rows=20.00 loops=1)
-   Buffers: shared hit=5 read=35
-   ->  Sort  (cost=248.22..248.35 rows=50 width=444) (actual time=0.683..0.685 rows=20.00 loops=1)
+ Limit  (cost=248.22..248.27 rows=20 width=444) (actual time=0.939..0.945 rows=20.00 loops=1)
+   Buffers: shared hit=6 read=34
+   ->  Sort  (cost=248.22..248.35 rows=50 width=444) (actual time=0.938..0.940 rows=20.00 loops=1)
          Sort Key: a.created_at DESC, a.id DESC
          Sort Method: quicksort  Memory: 42kB
-         Buffers: shared hit=5 read=35
-         ->  Nested Loop  (cost=5.17..246.89 rows=50 width=444) (actual time=0.242..0.630 rows=34.00 loops=1)
-               Buffers: shared hit=5 read=35
-               ->  Index Scan using idx_authors_name_norm on authors  (cost=0.29..8.30 rows=1 width=13) (actual time=0.061..0.063 rows=1.00 loops=1)
+         Buffers: shared hit=6 read=34
+         ->  Nested Loop  (cost=5.17..246.89 rows=50 width=444) (actual time=0.242..0.862 rows=34.00 loops=1)
+               Buffers: shared hit=6 read=34
+               ->  Index Scan using idx_authors_name_norm on authors  (cost=0.29..8.30 rows=1 width=13) (actual time=0.062..0.064 rows=1.00 loops=1)
                      Index Cond: (name_norm = 'penulis 00100'::text)
                      Index Searches: 1
-                     Buffers: shared hit=1 read=2
-               ->  Bitmap Heap Scan on articles a  (cost=4.88..238.00 rows=59 width=444) (actual time=0.178..0.547 rows=34.00 loops=1)
+                     Buffers: shared hit=2 read=1
+               ->  Bitmap Heap Scan on articles a  (cost=4.88..238.00 rows=59 width=444) (actual time=0.173..0.765 rows=34.00 loops=1)
                      Recheck Cond: (author_id = authors.id)
                      Heap Blocks: exact=34
                      Buffers: shared hit=4 read=33
-                     ->  Bitmap Index Scan on idx_articles_author_created  (cost=0.00..4.87 rows=59 width=0) (actual time=0.028..0.028 rows=34.00 loops=1)
+                     ->  Bitmap Index Scan on idx_articles_author_created  (cost=0.00..4.87 rows=59 width=0) (actual time=0.029..0.029 rows=34.00 loops=1)
                            Index Cond: (author_id = authors.id)
                            Index Searches: 1
                            Buffers: shared hit=3
  Planning:
    Buffers: shared hit=21 read=5
- Planning Time: 0.861 ms
- Execution Time: 0.732 ms
+ Planning Time: 1.762 ms
+ Execution Time: 0.989 ms
 (24 rows)
 

@@ -58,14 +58,14 @@
 (3 rows)
 
 == sampel judul (campuran Indonesia/Inggris)
-                    title                    
----------------------------------------------
- new health fall startup environment
- pemerintah kota pasar harga harga
- report application startup fall application
- harga price layanan year year
- masyarakat minggu menteri pasar investasi
- data baru indonesia minggu pendidikan
+                     title                     
+-----------------------------------------------
+ market technology economy policy technology
+ harga pasar users digital city
+ service energy data year price
+ price tahun layanan perusahaan health
+ turun lingkungan naik lingkungan transportasi
+ pemerintah teknologi report week government
 (6 rows)
 
 == jumlah baris yang cocok per keyword

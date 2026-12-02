@@ -1,31 +1,31 @@
                                                                            QUERY PLAN                                                                            
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=247.14..247.19 rows=20 width=444) (actual time=598.535..598.543 rows=20.00 loops=1)
-   Buffers: shared hit=2726 read=127420
-   ->  Sort  (cost=247.14..247.19 rows=21 width=444) (actual time=598.533..598.537 rows=20.00 loops=1)
+ Limit  (cost=247.14..247.19 rows=20 width=444) (actual time=943.053..943.060 rows=20.00 loops=1)
+   Buffers: shared hit=2628 read=127518
+   ->  Sort  (cost=247.14..247.19 rows=21 width=444) (actual time=943.051..943.056 rows=20.00 loops=1)
          Sort Key: a.created_at DESC, a.id DESC
          Sort Method: top-N heapsort  Memory: 44kB
-         Buffers: shared hit=2726 read=127420
-         ->  Nested Loop  (cost=5.16..246.68 rows=21 width=444) (actual time=70.138..551.971 rows=124123.00 loops=1)
-               Buffers: shared hit=2726 read=127420
-               ->  Index Scan using idx_authors_name_norm on authors  (cost=0.29..8.30 rows=1 width=13) (actual time=0.022..0.026 rows=1.00 loops=1)
+         Buffers: shared hit=2628 read=127518
+         ->  Nested Loop  (cost=5.16..246.68 rows=21 width=444) (actual time=84.741..866.429 rows=124123.00 loops=1)
+               Buffers: shared hit=2628 read=127518
+               ->  Index Scan using idx_authors_name_norm on authors  (cost=0.29..8.30 rows=1 width=13) (actual time=0.020..0.025 rows=1.00 loops=1)
                      Index Cond: (name_norm = 'syndication wire'::text)
                      Index Searches: 1
                      Buffers: shared hit=3
-               ->  Bitmap Heap Scan on articles a  (cost=4.87..238.14 rows=24 width=444) (actual time=70.112..525.795 rows=124123.00 loops=1)
+               ->  Bitmap Heap Scan on articles a  (cost=4.87..238.14 rows=24 width=444) (actual time=84.717..832.516 rows=124123.00 loops=1)
                      Recheck Cond: (author_id = authors.id)
                      Rows Removed by Index Recheck: 302456
                      Filter: (search_tsv @@ '''indonesia'''::tsquery)
                      Rows Removed by Filter: 175877
                      Heap Blocks: exact=61337 lossy=66344
-                     Buffers: shared hit=2723 read=127420
-                     ->  Bitmap Index Scan on idx_articles_author_created  (cost=0.00..4.87 rows=59 width=0) (actual time=52.132..52.132 rows=300000.00 loops=1)
+                     Buffers: shared hit=2625 read=127518
+                     ->  Bitmap Index Scan on idx_articles_author_created  (cost=0.00..4.87 rows=59 width=0) (actual time=64.058..64.058 rows=300000.00 loops=1)
                            Index Cond: (author_id = authors.id)
                            Index Searches: 1
                            Buffers: shared hit=2462
  Planning:
    Buffers: shared hit=15
- Planning Time: 0.719 ms
- Execution Time: 599.390 ms
+ Planning Time: 0.532 ms
+ Execution Time: 944.632 ms
 (27 rows)
 

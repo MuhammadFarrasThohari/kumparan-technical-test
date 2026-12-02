@@ -234,4 +234,10 @@ FROM articles;
 SELECT
     COUNT(*)              AS total_authors,
     COUNT(DISTINCT name)  AS unique_author_names
-FROM authors;w
+FROM authors;
+
+-- Marker for Docker Compose: the API waits for the full seed, including indexes and ANALYZE.
+CREATE TABLE seed_status (
+    seeded_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO seed_status DEFAULT VALUES;

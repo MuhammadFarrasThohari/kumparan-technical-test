@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -86,11 +85,6 @@ func (c *ArticlesController) GetArticles(w http.ResponseWriter, r *http.Request)
 	}
 
 	utils.WriteJSON(w, http.StatusOK, map[string]any{"data": articles})
-}
-
-func (c *ArticlesController) GetArticleByAuthor(w http.ResponseWriter, r *http.Request) {
-	// Logic
-	fmt.Println("Get Article by Author")
 }
 
 func (c *ArticlesController) CreateArticle(w http.ResponseWriter, r *http.Request) {

@@ -2,10 +2,12 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"kumparan-technical-test/model" // sesuaikan dengan module path lu
@@ -73,6 +75,24 @@ func (r *ArticleRepository) SelectArticleByAuthor() {
 	// TODO: implement query database
 }
 
-func (r *ArticleRepository) InsertArticle() {
-	// TODO: implement insert database
+var ErrAuthorNotFound = errors.New("author not found")
+
+func (r *ArticleRepository) InsertArticle(ctx context.Context, a model.Article) (model.Article, error) {
+
+	const q = `
+		INSERT INTO articles (id, author_id, title, body)
+		VALUES ($1, $2, $3, $4)
+		RETURNING id, author_id, title, body, created_at, updated_at`
+
+	var out model.Article
+	err := r.db.QueryRow(ctx, q, a.ID, a.AuthorID, a.Title, a.Body).
+		Scan(&out.ID, &out.AuthorID, &out.Title, &out.Body, &out.CreatedAt, &out.UpdatedAt)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23503" { // foreign_key_violation
+			return model.Article{}, ErrAuthorNotFound
+		}
+		return model.Article{}, fmt.Errorf("insert article: %w", err)
+	}
+	return out, nil
 }

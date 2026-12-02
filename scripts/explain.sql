@@ -1,0 +1,109 @@
+\set ON_ERROR_STOP on
+\pset pager off
+
+-- 00. Lingkungan dan distribusi data ----------------------------------------
+\o docs/query-plans/00-environment-and-data.txt
+\qecho == versi dan setting
+SELECT version();
+SHOW shared_buffers;
+SHOW work_mem;
+SHOW effective_cache_size;
+SHOW random_page_cost;
+SHOW max_parallel_workers_per_gather;
+
+\qecho == jumlah row
+SELECT (SELECT count(*) FROM authors)  AS authors,
+       (SELECT count(*) FROM articles) AS articles;
+
+\qecho == 3 author teratas
+SELECT author_id, count(*) AS n,
+       round(100.0 * count(*) / (SELECT count(*) FROM articles), 1) AS pct
+FROM articles GROUP BY author_id ORDER BY n DESC LIMIT 3;
+
+\qecho == long tail (tanpa syndication)
+SELECT count(*) AS tail_authors, round(avg(n), 1) AS avg_articles,
+       max(n) AS max_articles, count(*) FILTER (WHERE n < 100) AS authors_under_100
+FROM (SELECT author_id, count(*) AS n FROM articles
+      WHERE author_id <> 'author-syndication' GROUP BY author_id) t;
+
+\qecho == nama yang dipakai lebih dari satu author id
+SELECT name, count(*) AS author_ids FROM authors GROUP BY name HAVING count(*) > 1 ORDER BY name;
+
+\qecho == sampel judul (campuran Indonesia/Inggris)
+SELECT title FROM articles ORDER BY random() LIMIT 6;
+
+\qecho == jumlah baris yang cocok per keyword
+SELECT count(*) FILTER (WHERE search_tsv @@ plainto_tsquery('simple', 'kuantum'))   AS kuantum_rows,
+       count(*) FILTER (WHERE search_tsv @@ plainto_tsquery('simple', 'indonesia')) AS indonesia_rows
+FROM articles;
+
+\qecho == ukuran tabel dan index
+SELECT pg_size_pretty(pg_relation_size('articles'))       AS heap,
+       pg_size_pretty(pg_total_relation_size('articles')) AS total_with_indexes;
+SELECT indexrelid::regclass AS index, pg_size_pretty(pg_relation_size(indexrelid)) AS size
+FROM pg_index WHERE indrelid = 'articles'::regclass;
+
+-- 01. List tanpa filter -------------------------------------------------------
+\o docs/query-plans/01-unfiltered.txt
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, author_id, title, body, created_at
+FROM articles
+ORDER BY created_at DESC
+LIMIT 20;
+
+-- 02. Filter author besar (Syndication Wire, 30%) ----------------------------
+\o docs/query-plans/02-author-large.txt
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT a.id, a.author_id, a.title, a.body, a.created_at
+FROM articles a
+WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Syndication Wire'))
+ORDER BY a.created_at DESC
+LIMIT 20;
+
+-- 03. Filter author long-tail (nama unik) ------------------------------------
+\o docs/query-plans/03-author-long-tail.txt
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT a.id, a.author_id, a.title, a.body, a.created_at
+FROM articles a
+WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Penulis 00100'))
+ORDER BY a.created_at DESC
+LIMIT 20;
+
+-- 03b. (Tambahan) Filter author dengan nama kembar: 5 author id --------------
+\o docs/query-plans/03b-author-duplicate-name.txt
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT a.id, a.author_id, a.title, a.body, a.created_at
+FROM articles a
+WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Budi Santoso'))
+ORDER BY a.created_at DESC
+LIMIT 20;
+
+-- 04a. Keyword langka (200 baris cocok) ---------------------------------------
+\o docs/query-plans/04a-keyword-rare.txt
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, author_id, title, body, created_at
+FROM articles
+WHERE search_tsv @@ plainto_tsquery('simple', immutable_unaccent('kuantum'))
+ORDER BY created_at DESC
+LIMIT 20;
+
+-- 04b. Keyword umum (kasus terberat) ------------------------------------------
+\o docs/query-plans/04b-keyword-common.txt
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, author_id, title, body, created_at
+FROM articles
+WHERE search_tsv @@ plainto_tsquery('simple', immutable_unaccent('indonesia'))
+ORDER BY created_at DESC
+LIMIT 20;
+
+-- 05. (Tambahan) Keyword umum + author besar: kombinasi paling berisiko -------
+\o docs/query-plans/05-keyword-plus-large-author.txt
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT a.id, a.author_id, a.title, a.body, a.created_at
+FROM articles a
+WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Syndication Wire'))
+  AND a.search_tsv @@ plainto_tsquery('simple', immutable_unaccent('indonesia'))
+ORDER BY a.created_at DESC
+LIMIT 20;
+
+\o

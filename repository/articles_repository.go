@@ -31,6 +31,7 @@ type ArticleFilter struct {
 	Offset int
 }
 
+var ErrAuthorNotFound = errors.New("author not found")
 func (r *ArticleRepository) SelectArticlesPaginated(
 	ctx context.Context,
 	f ArticleFilter,
@@ -41,26 +42,29 @@ func (r *ArticleRepository) SelectArticlesPaginated(
 	)
 
 	if f.Query != "" {
-		args = append(args, "%"+f.Query+"%")
-		n := len(args)
-		conds = append(conds, fmt.Sprintf("(a.title ILIKE $%d OR a.body ILIKE $%d)", n, n))
+		// full-text search lewat search_tsv (index GIN).
+		// immutable_unaccent + config 'simple' HARUS sama dengan yang dipakai saat membuat kolom.
+		args = append(args, f.Query)
+		conds = append(conds, fmt.Sprintf(
+			"a.search_tsv @@ plainto_tsquery('simple', immutable_unaccent($%d))", len(args)))
 	}
 	if f.Author != "" {
-		args = append(args, "%"+f.Author+"%")
-		conds = append(conds, fmt.Sprintf("au.name ILIKE $%d", len(args)))
+		// semua author dengan nama ini (bisa lebih dari satu id), tanpa JOIN
+		args = append(args, f.Author)
+		conds = append(conds, fmt.Sprintf(
+			"a.author_id IN (SELECT id FROM authors WHERE name_norm = lower($%d))", len(args)))
 	}
 
 	query := `
 		SELECT a.id, a.author_id, a.title, a.body, a.created_at, a.updated_at
-		FROM articles a
-		JOIN authors au ON au.id = a.author_id`
+		FROM articles a`
 
 	if len(conds) > 0 {
 		query += " WHERE " + strings.Join(conds, " AND ")
 	}
 
 	args = append(args, f.Limit, f.Offset)
-	query += fmt.Sprintf(" ORDER BY a.created_at DESC, a.id LIMIT $%d OFFSET $%d",
+	query += fmt.Sprintf(" ORDER BY a.created_at DESC, a.id DESC LIMIT $%d OFFSET $%d",
 		len(args)-1, len(args))
 
 	rows, err := r.db.Query(ctx, query, args...)
@@ -71,14 +75,7 @@ func (r *ArticleRepository) SelectArticlesPaginated(
 	return pgx.CollectRows(rows, pgx.RowToStructByName[model.Article])
 }
 
-func (r *ArticleRepository) SelectArticleByAuthor() {
-	// TODO: implement query database
-}
-
-var ErrAuthorNotFound = errors.New("author not found")
-
 func (r *ArticleRepository) InsertArticle(ctx context.Context, a model.Article) (model.Article, error) {
-
 	const q = `
 		INSERT INTO articles (id, author_id, title, body)
 		VALUES ($1, $2, $3, $4)

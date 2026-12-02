@@ -41,69 +41,84 @@ FROM articles;
 SELECT pg_size_pretty(pg_relation_size('articles'))       AS heap,
        pg_size_pretty(pg_total_relation_size('articles')) AS total_with_indexes;
 SELECT indexrelid::regclass AS index, pg_size_pretty(pg_relation_size(indexrelid)) AS size
-FROM pg_index WHERE indrelid = 'articles'::regclass;
+FROM pg_index WHERE indrelid IN ('articles'::regclass, 'authors'::regclass);
 
 -- 01. List tanpa filter -------------------------------------------------------
 \o docs/query-plans/01-unfiltered.txt
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT id, author_id, title, body, created_at
-FROM articles
-ORDER BY created_at DESC
-LIMIT 20;
+SELECT a.id, a.author_id, a.title, a.body, a.created_at, a.updated_at
+FROM articles a
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT 20 OFFSET 0;
 
 -- 02. Filter author besar (Syndication Wire, 30%) ----------------------------
 \o docs/query-plans/02-author-large.txt
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT a.id, a.author_id, a.title, a.body, a.created_at
-FROM articles a
-WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Syndication Wire'))
-ORDER BY a.created_at DESC
-LIMIT 20;
+SELECT t.id, t.author_id, t.title, t.body, t.created_at, t.updated_at
+FROM (SELECT id FROM authors WHERE name_norm = lower('Syndication Wire')) au
+CROSS JOIN LATERAL (
+    SELECT a.id, a.author_id, a.title, a.body, a.created_at, a.updated_at
+    FROM articles a
+    WHERE a.author_id = au.id
+    ORDER BY a.created_at DESC, a.id DESC
+    LIMIT 20 + 0
+) t
+ORDER BY t.created_at DESC, t.id DESC
+LIMIT 20 OFFSET 0;
+
 
 -- 03. Filter author long-tail (nama unik) ------------------------------------
 \o docs/query-plans/03-author-long-tail.txt
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT a.id, a.author_id, a.title, a.body, a.created_at
+SELECT a.id, a.author_id, a.title, a.body, a.created_at, a.updated_at
 FROM articles a
 WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Penulis 00100'))
-ORDER BY a.created_at DESC
-LIMIT 20;
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT 20 OFFSET 0;
 
 -- 03b. (Tambahan) Filter author dengan nama kembar: 5 author id --------------
 \o docs/query-plans/03b-author-duplicate-name.txt
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT a.id, a.author_id, a.title, a.body, a.created_at
+SELECT a.id, a.author_id, a.title, a.body, a.created_at, a.updated_at
 FROM articles a
 WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Budi Santoso'))
-ORDER BY a.created_at DESC
-LIMIT 20;
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT 20 OFFSET 0;
 
 -- 04a. Keyword langka (200 baris cocok) ---------------------------------------
 \o docs/query-plans/04a-keyword-rare.txt
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT id, author_id, title, body, created_at
-FROM articles
-WHERE search_tsv @@ plainto_tsquery('simple', immutable_unaccent('kuantum'))
-ORDER BY created_at DESC
-LIMIT 20;
+SELECT a.id, a.author_id, a.title, a.body, a.created_at, a.updated_at
+FROM articles a
+WHERE a.search_tsv @@ plainto_tsquery('simple', immutable_unaccent('kuantum'))
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT 20 OFFSET 0;
 
 -- 04b. Keyword umum (kasus terberat) ------------------------------------------
 \o docs/query-plans/04b-keyword-common.txt
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT id, author_id, title, body, created_at
-FROM articles
-WHERE search_tsv @@ plainto_tsquery('simple', immutable_unaccent('indonesia'))
-ORDER BY created_at DESC
-LIMIT 20;
+SELECT a.id, a.author_id, a.title, a.body, a.created_at, a.updated_at
+FROM articles a
+WHERE a.search_tsv @@ plainto_tsquery('simple', immutable_unaccent('indonesia'))
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT 20 OFFSET 0;
 
 -- 05. (Tambahan) Keyword umum + author besar: kombinasi paling berisiko -------
 \o docs/query-plans/05-keyword-plus-large-author.txt
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT a.id, a.author_id, a.title, a.body, a.created_at
+SELECT a.id, a.author_id, a.title, a.body, a.created_at, a.updated_at
 FROM articles a
 WHERE a.author_id IN (SELECT id FROM authors WHERE name_norm = lower('Syndication Wire'))
   AND a.search_tsv @@ plainto_tsquery('simple', immutable_unaccent('indonesia'))
-ORDER BY a.created_at DESC
-LIMIT 20;
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT 20 OFFSET 0;
+
+-- 06. (Tambahan) OFFSET dalam: bukti trade-off pagination OFFSET --------------
+\o docs/query-plans/06-offset-deep.txt
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT a.id, a.author_id, a.title, a.body, a.created_at, a.updated_at
+FROM articles a
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT 20 OFFSET 500000;
 
 \o

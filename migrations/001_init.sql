@@ -36,3 +36,16 @@ CREATE INDEX idx_articles_author_created
 
 CREATE INDEX idx_articles_search
     ON articles USING GIN (search_tsv);
+
+-- otomatis isi updated_at setiap kali baris articles di-UPDATE
+CREATE FUNCTION set_updated_at() RETURNS trigger AS $$
+BEGIN
+    NEW.updated_at := now();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_articles_set_updated_at
+    BEFORE UPDATE ON articles
+    FOR EACH ROW
+    EXECUTE FUNCTION set_updated_at();
